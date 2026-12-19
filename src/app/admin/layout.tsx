@@ -5,7 +5,7 @@ import { ReactNode, useEffect, useState } from 'react';
 import Bell from '@/components/Bell';
 import { api } from '@/lib/client';
 
-const pages = ['complaints', 'profile', 'experience', 'cases', 'reviews', 'password'];
+const pages = ['complaints', 'profile', 'experience', 'certifications', 'cases', 'reviews', 'password'];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const path = usePathname();

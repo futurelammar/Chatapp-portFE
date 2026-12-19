@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
-const links = ['about', 'experience', 'cases', 'reviews', 'contact'];
+const links = ['about', 'experience', 'certifications', 'cases', 'reviews', 'contact'];
 
 export default function Navbar({ name }: { name: string }) {
   const path = usePathname();

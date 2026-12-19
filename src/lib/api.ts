@@ -6,7 +6,9 @@ export type Item = {
   description?: string;
   rating?: number;
   imageUrl?: string;
-  type: 'experience' | 'case' | 'review';
+  type: 'experience' | 'case' | 'review' | 'certification';
+  link?: string;
+  fileUrl?: string;
   date?: string;
   details?: string;
   approved?: boolean;
@@ -30,5 +32,5 @@ export async function getSettings() {
   };
 }
 
-export const getItems = async (type: 'experience' | 'cases' | 'reviews') =>
+export const getItems = async (type: 'experience' | 'cases' | 'reviews' | 'certifications') =>
   (await get<Item[]>('/' + type)) ?? [];

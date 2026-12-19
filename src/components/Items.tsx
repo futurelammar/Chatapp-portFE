@@ -2,8 +2,7 @@ import Link from 'next/link';
 import type { Item } from '@/lib/api';
 import { formatDate } from '@/lib/date';
 
-const paths = { experience: 'experience', case: 'cases', review: 'reviews' };
-
+const paths = { experience: 'experience', case: 'cases', review: 'reviews', certification: 'certifications' };
 export default function Items({ items, empty }: { items: Item[]; empty: string }) {
   if (!items.length) return <p className="opacity-70">{empty}</p>;
   return (

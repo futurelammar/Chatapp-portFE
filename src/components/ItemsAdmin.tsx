@@ -5,9 +5,9 @@ import { formatDate } from '@/lib/date';
 import { ask, toast } from '@/components/Notify';
 import type { Item } from '@/lib/api';
 
-const blank = { _id: '', title: '', date: '', description: '', details: '', imageUrl: '', rating: 5 };
+const blank = { _id: '', title: '', date: '', description: '', details: '', imageUrl: '', link: '', fileUrl: '', rating: 5 };
 
-export default function ItemsAdmin({ type, rated = true }: { type: string; rated?: boolean }) {
+export default function ItemsAdmin({ type, rated = true, documents = false }: { type: string; rated?: boolean; documents?: boolean }) {
   const [items, setItems] = useState<Item[]>([]);
   const [form, setForm] = useState(blank);
   const listPath = type === 'reviews' ? '/reviews/all' : '/' + type;
@@ -21,17 +21,20 @@ export default function ItemsAdmin({ type, rated = true }: { type: string; rated
   }
 
   const save = () => run(async () => {
-    const { _id, title, date, description, details, imageUrl, rating } = form;
-    await api(`/${type}${_id ? '/' + _id : ''}`, _id ? 'PATCH' : 'POST',
-      { title, date: date || undefined, description, details, imageUrl, ...(rated && { rating }) });
+    const { _id, title, date, description, details, imageUrl, link, fileUrl, rating } = form;
+    await api(`/${type}${_id ? '/' + _id : ''}`, _id ? 'PATCH' : 'POST', {
+      title, date: date || undefined, description, details, imageUrl,
+      ...(rated && { rating }),
+      ...(documents && { link: link || undefined, fileUrl: fileUrl || undefined }),
+    });
     setForm(blank);
   }, 'Saved');
 
-  async function image(file?: File) {
+  async function upload(file: File | undefined, path: string, field: string, field2 = 'image') {
     if (!file) return;
     const body = new FormData();
-    body.append('image', file);
-    await run(async () => set('imageUrl', (await api('/uploads', 'POST', body)).url), 'Image uploaded');
+    body.append(field2, file);
+    await run(async () => set(field, (await api(path, 'POST', body)).url), 'Uploaded');
   }
 
   async function remove(i: Item) {
@@ -43,12 +46,22 @@ export default function ItemsAdmin({ type, rated = true }: { type: string; rated
     <div className="grid items-start gap-6 lg:grid-cols-2">
       <form className="panel p-6" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <h2 className="mb-4 text-2xl font-bold capitalize">{form._id ? 'Edit' : 'Add to'} {type}</h2>
-        <label>Title<input className="field" required value={form.title} onChange={(e) => set('title', e.target.value)} /></label>
-        <label>Date<input className="field" type="date" value={form.date} onChange={(e) => set('date', e.target.value)} /></label>
-        <label>Short summary<textarea className="field" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} /></label>
+        <label>{documents ? 'Certification name' : 'Title'}<input className="field" required value={form.title} onChange={(e) => set('title', e.target.value)} /></label>
+        <label>{documents ? 'Date earned' : 'Date'}<input className="field" type="date" value={form.date} onChange={(e) => set('date', e.target.value)} /></label>
+        <label>{documents ? 'Issuer (for example the organization)' : 'Short summary'}<textarea className="field" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} /></label>
         <label>Full details<textarea className="field" rows={6} value={form.details} onChange={(e) => set('details', e.target.value)} /></label>
         {rated && <label>Rating (1 to 5)<input className="field" type="number" min={1} max={5} value={form.rating} onChange={(e) => set('rating', Number(e.target.value))} /></label>}
-        <label>Image<input className="field" type="file" accept="image/*" onChange={(e) => image(e.target.files?.[0])} /></label>
+        {documents && (
+          <>
+            <label>Credential verification link<input className="field" type="url" placeholder="https://" value={form.link} onChange={(e) => set('link', e.target.value)} /></label>
+            <label>Certificate document (PDF){form.fileUrl && <span className="ml-2 text-[var(--primary)]">uploaded ✓</span>}
+              <input className="field" type="file" accept="application/pdf" onChange={(e) => upload(e.target.files?.[0], '/uploads/document', 'fileUrl', 'file')} />
+            </label>
+          </>
+        )}
+        <label>{documents ? 'Badge or certificate image' : 'Image'}{form.imageUrl && <span className="ml-2 text-[var(--primary)]">uploaded ✓</span>}
+          <input className="field" type="file" accept="image/*" onChange={(e) => upload(e.target.files?.[0], '/uploads', 'imageUrl')} />
+        </label>
         <button className="btn">{form._id ? 'Save changes' : 'Add'}</button>
         <button type="button" className="ml-4" onClick={() => setForm(blank)}>Clear</button>
       </form>
