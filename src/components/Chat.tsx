@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { toast } from '@/components/Notify';
 import { API } from '@/lib/client';
+import { api, SOCKET_URL } from '@/lib/client';
+
 
 type Msg = { _id: string; sender: string; text: string; readAt?: string };
 
@@ -15,29 +17,34 @@ export default function Chat({ ticketId, secret }: { ticketId: string; secret?: 
   const title = useRef('');
   const end = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+    useEffect(() => {
     title.current = document.title;
-    const s = io(new URL(API).origin, {
-      withCredentials: true,
-      auth: secret ? { ticketId, key: secret } : {},
-    });
-    socket.current = s;
+    let s: Socket | undefined;
+    let cancelled = false;
 
-    s.on('connect', () => s.emit('join', { ticketId }, (history: Msg[]) => {
-      setMessages(history);
-      setFresh(history.filter((m) => m.sender !== me && !m.readAt).map((m) => m._id));
-    }));
-    s.on('message', (m: Msg) => {
-      setMessages((all) => [...all, m]);
-      if (m.sender !== me && document.visibilityState === 'hidden') {
-        setFresh((f) => [...f, m._id]);
-        document.title = '(new) New message';
-      }
-    });
-    s.on('seen', ({ by }: { by: string }) =>
-      setMessages((all) => all.map((m) => (m.sender !== by && !m.readAt ? { ...m, readAt: new Date().toISOString() } : m))));
-    s.on('connect_error', () => toast('Cannot connect to this chat.', 'error'));
-    return () => { s.disconnect(); document.title = title.current; };
+    (async () => {
+      const auth = secret ? { ticketId, key: secret } : { token: (await api('/auth/socket-token')).token };
+      if (cancelled) return;
+      s = io(SOCKET_URL, { auth });
+      socket.current = s;
+
+      s.on('connect', () => s!.emit('join', { ticketId }, (history: Msg[]) => {
+        setMessages(history);
+        setFresh(history.filter((m) => m.sender !== me && !m.readAt).map((m) => m._id));
+      }));
+      s.on('message', (m: Msg) => {
+        setMessages((all) => [...all, m]);
+        if (m.sender !== me && document.visibilityState === 'hidden') {
+          setFresh((f) => [...f, m._id]);
+          document.title = '(new) New message';
+        }
+      });
+      s.on('seen', ({ by }: { by: string }) =>
+        setMessages((all) => all.map((m) => (m.sender !== by && !m.readAt ? { ...m, readAt: new Date().toISOString() } : m))));
+      s.on('connect_error', () => toast('Cannot connect to this chat.', 'error'));
+    })().catch(() => toast('Cannot connect to this chat.', 'error'));
+
+    return () => { cancelled = true; s?.disconnect(); document.title = title.current; };
   }, [ticketId, secret, me]);
 
   useEffect(() => {
